@@ -41,12 +41,12 @@ export default function Home() {
             <motion.div variants={itemVariants} className="mb-6">
               <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-sm font-medium">
                 <Sparkles className="h-4 w-4 text-primary" />
-                Customer Information Systems
+                OC Transpo
               </span>
             </motion.div>
 
             <motion.h1 variants={itemVariants} className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display font-bold mb-6 leading-tight">
-              <span className="gradient-text">Business Specialist</span>
+              <span className="gradient-text">Transit Systems Integrator</span>
             </motion.h1>
 
             <motion.p variants={itemVariants} className="text-xl sm:text-2xl text-primary font-medium mb-4">

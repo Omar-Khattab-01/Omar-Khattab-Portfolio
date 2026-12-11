@@ -51,7 +51,7 @@ export default function About() {
         <div className="container mx-auto px-4 sm:px-6 lg:px-8">
           <SectionHeading
             title="About Me"
-            subtitle="Business Specialist in Customer Information Systems with a background in software, data systems, and automation."
+            subtitle="Transit Systems Integrator with a background in transit operations, software, data systems, and automation."
           />
           <motion.div
             variants={containerVariants}
@@ -91,7 +91,7 @@ export default function About() {
               >
                 <div className="prose prose-lg dark:prose-invert max-w-none">
                   <p className="text-lg text-muted-foreground leading-relaxed mb-5">
-                    I’m Omar Khattab, a Business Specialist working in Customer Information Systems, with a Computer Science background from the University of Ottawa. I connect operational needs with practical, dependable software.
+                    I’m Omar Khattab, a Transit Systems Integrator at OC Transpo, with a Computer Science background from the University of Ottawa. My experience spans transit operations, customer information systems, and practical software development.
                   </p>
                   <p className="text-lg text-muted-foreground leading-relaxed mb-5">
                     My projects include transit operator tools, GTFS feed inspection and validation, project tracking, and business applications. I also build Python automation, data pipelines, and machine learning experiments.

@@ -46,7 +46,7 @@ export function Footer() {
               Omar Khattab
             </button>
             <p className="text-sm text-muted-foreground max-w-xs">
-              Business Specialist in Customer Information Systems, building practical tools for transit, data quality, and automation.
+              Transit Systems Integrator at OC Transpo, with a background in transit operations, data systems, and automation.
             </p>
           </div>
 

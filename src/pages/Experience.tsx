@@ -16,14 +16,25 @@ interface Experience {
 
 const experiences: Experience[] = [
   {
-    id: "business-specialist-cis",
-    title: "Business Specialist, Customer Information Systems",
+    id: "transit-systems-integrator",
+    title: "Transit Systems Integrator",
     company: "City of Ottawa / OC Transpo",
     location: "Ottawa, ON",
-    period: "Jun 2026 – Present",
+    period: "Nov 30, 2026 – Present",
     description: [
-      "Work in transit customer information systems, bringing together operational needs and technology.",
-      "Bring hands-on bus and rail operations experience and a Computer Science background to business workflows.",
+      "Bring a background in transit operations, customer information systems, and software development to transit systems integration.",
+    ],
+    type: "tech",
+  },
+  {
+    id: "business-specialist-cis",
+    title: "Business Specialist, Customer Information Systems (GTFS)",
+    company: "City of Ottawa / OC Transpo",
+    location: "Ottawa, ON",
+    period: "Jun 2026 – Nov 2026",
+    description: [
+      "Worked in transit customer information systems, bringing together operational needs and technology.",
+      "Brought hands-on bus and rail operations experience and a Computer Science background to business workflows.",
     ],
     type: "tech",
   },
