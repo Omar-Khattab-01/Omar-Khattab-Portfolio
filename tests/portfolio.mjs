@@ -3,7 +3,9 @@ import { readFile } from "node:fs/promises";
 import { chromium, webkit } from "playwright";
 
 // Run against the same root URL as the npm preview. Never send a message or follow an external link.
-const root = "http://127.0.0.1:4173/";
+const port = Number(process.env.PORTFOLIO_PORT ?? 4173);
+assert(Number.isInteger(port) && port > 0 && port <= 65535);
+const root = "http://127.0.0.1:" + port + "/";
 const sections = ["home", "projects", "experience", "about", "skills", "education", "contact"];
 const engine = process.argv.includes("--webkit") ? webkit : chromium;
 const browser = await engine.launch();
@@ -175,6 +177,87 @@ async function catalogue(page) {
   await page.waitForURL(root + "#projects");
 }
 
+async function motion(width, height) {
+  const page = await newPage(width, height);
+  const mobile = width < 600;
+  const footer = page.locator(".fineprint a");
+  const head = page.locator("#home:focus");
+  const train = page.locator(".train");
+  const rewinding = ".progress[data-rewinding]";
+  const bottom = () => page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+
+  await bottom();
+  await footer.press("Enter");
+  await head.waitFor();
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  assert.equal(await train.evaluate(el => el.getAnimations().length), 0);
+  assert.equal(await page.locator(rewinding).count(), 0);
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const hero = (await page.locator("#home").boundingBox()).height;
+  const supported = await page.evaluate(() => CSS.supports("width: 1cqw"));
+  for (const theme of ["dark", "light"]) {
+    if (theme === "light") await page.locator(".theme").click();
+    const samples = [];
+    for (const fraction of [0, .20, .55, .20, 0]) {
+      await page.evaluate(y => scrollTo(0, y), Math.round(hero * fraction));
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      const progress = await train.evaluate(el => el.getAnimations()[0]?.effect.getComputedTiming().progress ?? 0);
+      samples.push(progress);
+      assert(Math.abs(progress - (supported ? fraction / .72 : 0)) < .015, theme + " train position: " + samples);
+      assert.equal((await page.locator("#home").boundingBox()).height, hero);
+    }
+    assert(Math.abs(samples[1] - samples[3]) < .002, "Train did not retrace its path");
+  }
+
+  await page.locator('.actions a[href="#contact"]').click();
+  await page.waitForSelector("#contact:focus");
+  assert.equal(await page.locator(rewinding).count(), 0);
+  for (const interrupt of ["keyboard", mobile ? "touch" : "wheel", "preference"]) {
+    await bottom();
+    if (mobile) await footer.tap();
+    else await footer.click();
+    await page.waitForSelector(rewinding);
+    await page.waitForFunction(() => scrollY < document.documentElement.scrollHeight - innerHeight - 50);
+    if (interrupt === "keyboard") await page.keyboard.press("Escape");
+    if (interrupt === "touch") await page.touchscreen.tap(100, 25);
+    if (interrupt === "wheel") await page.mouse.wheel(0, 100);
+    if (interrupt === "preference") await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.waitForSelector(rewinding, { state: "detached" });
+    await page.waitForTimeout(100);
+    const stopped = await page.evaluate(() => scrollY);
+    await page.waitForTimeout(150);
+    assert(stopped > 0 && stopped === await page.evaluate(() => scrollY), "Failed interruption by " + interrupt);
+    assert.equal(page.url(), root + "#contact");
+  }
+
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  if (mobile) {
+    await page.locator(".mobile-filter select").selectOption("All");
+    await bottom();
+    await footer.tap();
+  } else {
+    // A fragment can receive focus before the browser dispatches hashchange.
+    await page.evaluate(() => {
+      window.experienceNavigation = new Promise(resolve => window.addEventListener("hashchange", () => resolve(true), { once: true }));
+    });
+    await page.locator('.wide-nav a[href="#experience"]').click();
+    await page.evaluate(() => window.experienceNavigation);
+    await page.waitForSelector('.wide-nav a[href="#experience"][aria-current]');
+    await page.locator(".back-top").press("Enter");
+  }
+  await page.waitForSelector(rewinding);
+  const previous = await page.evaluate(() => scrollY);
+  await page.waitForFunction(start => scrollY < start * .7 && scrollY > 0, previous);
+  await head.waitFor({ timeout: 2400 });
+  assert.equal(await page.evaluate(() => scrollY), 0);
+  assert.equal(page.url(), root + "#home");
+  assert.equal(await page.locator(rewinding).count(), 0);
+  if (mobile) assert.equal(await page.locator("#projects article a").count(), 22);
+  await page.close();
+  console.log(width + "px train (" + (supported ? "scroll-linked" : "static fallback") + "), reversal, reduced motion, cancellation and focus passed");
+}
+
 async function contact(page) {
   await page.locator('footer nav a[href="#contact"]').click();
   const send = page.locator("form button");
@@ -196,6 +279,8 @@ async function contact(page) {
 }
 
 try {
+  await motion(390,844);
+  await motion(1440,960);
   const page = await newPage(390,844);
   // macOS WebKit uses Option-Tab to include links in keyboard navigation.
   await page.keyboard.press(engine === webkit ? "Alt+Tab" : "Tab");

@@ -130,7 +130,29 @@ h2 + p, h3 + p { margin-top: 1rem; }
 .tools { gap: .95rem; }
 .bar .resume { font-size: .9rem; min-height: 44px; padding-inline: 1rem; border-color: var(--edge); background: none; }
 .open { display: none; }
-.progress { height: 2px; position: absolute; inset: auto 0 -1px; background: linear-gradient(90deg,#689aff,#9e78ff); transform-origin: left; transform: scaleX(0); }
+.progress { --read: 0; height: 2px; position: absolute; inset: auto 0 -1px; pointer-events: none; }
+.progress::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg,#689aff,#9e78ff);
+  transform-origin: left;
+  transform: scaleX(var(--read));
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Two small rewind triangles travel with the existing reading indicator. */
+  .progress[data-rewinding]::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 0;
+    width: 16px;
+    height: 9px;
+    clip-path: polygon(0 50%, 50% 0, 50% 45%, 100% 0, 100% 100%, 50% 55%, 50% 100%);
+    background: var(--accent);
+    transform: translateX(calc((100vw - 16px) * var(--read)));
+  }
+}
 .back-top {
   position: fixed;
   bottom: 1.5rem;
@@ -146,7 +168,9 @@ h2 + p, h3 + p { margin-top: 1rem; }
   position: absolute;
   inset: 0 0 0 36%;
   z-index: -1;
-  background: var(--hero) 43% 46% / cover no-repeat;
+  --scene-x: 43%;
+  --ratio: (1672 / 941);
+  background: var(--hero) var(--scene-x) 46% / cover no-repeat;
   mask-image: linear-gradient(90deg, transparent, #0001 9%, #000e 34%, black 45%);
 }
 .skyline::before {
@@ -154,6 +178,68 @@ h2 + p, h3 + p { margin-top: 1rem; }
   position: absolute;
   inset: 0;
   background: linear-gradient(0deg,var(--page),transparent 23%), linear-gradient(180deg, color-mix(in srgb,var(--page) 36%,transparent),transparent 24%);
+}
+/* The train and its stationary foreground use the same cover geometry.
+   A shared image URL keeps the original scene as the zero-motion fallback. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (width: 1cqw) {
+    .skyline { container-type: size; overflow: clip; }
+    .skyline::before { z-index: 1; }
+    .track {
+      position: absolute;
+      width: max(100%, calc(100cqh * var(--ratio)));
+      height: max(100%, calc(100cqw / var(--ratio)));
+      perspective: 430cqw;
+      perspective-origin: 100% 64%;
+      left: var(--scene-x);
+      top: 46%;
+      translate: calc(-1 * var(--scene-x)) -46%;
+      clip-path: url("#bridge");
+      pointer-events: none;
+    }
+    .train {
+      position: absolute;
+      inset: 0;
+      transform-origin: 100% 64%;
+      /* Older mobile browsers can scrub a paused animation instead. */
+      animation: arrive 1s linear both paused;
+      animation-delay: calc(-1s * var(--travel, 0));
+    }
+    @supports (animation-timeline: view()) and (animation-range: exit-crossing 0% exit-crossing 72%) {
+      .hero {
+        view-timeline: --approach block;
+        view-timeline-inset: var(--header) 0px;
+      }
+      .train {
+        animation: arrive linear both;
+        animation-timeline: --approach;
+        animation-range: exit-crossing 0% exit-crossing 72%;
+      }
+    }
+    .train::before, .train::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+    }
+    .train::before {
+      /* Continue the livery into the small area revealed above the bend. */
+      inset: 68% 31% 24% 56%;
+      background: var(--hero) 47% 75% / 920% 2400% no-repeat;
+      clip-path: polygon(0 88%, 36% 29%, 100% 0, 100% 24%, 58% 56%, 29% 85%, 0 100%);
+    }
+    .train::after {
+      background: var(--hero) 0 0 / 100% 100% no-repeat;
+      clip-path: url("#carriage");
+    }
+  }
+}
+
+/* Keep the distant end on the track. Perspective advances the cab faster
+   than the trailing cars, following the slope of the rails at the nose. */
+@keyframes arrive {
+  from { opacity: 0; transform: rotateY(0deg) scale(1); }
+  2% { opacity: 1; }
+  to { opacity: 1; transform: rotateY(8deg) scale(1.09, 1.125); }
 }
 .intro { padding-block: clamp(3rem, 5vw, 5.75rem) clamp(4rem, 6vw, 6.75rem); }
 .location, .kind, .study-meta {
@@ -377,7 +463,7 @@ footer nav { gap: 1.45rem; }
 @media (max-width: 74rem) {
   .back-top { display: none; }
   .intro { padding-block: 3.35rem 4.1rem; }
-  .skyline { left: 37%; background-position-x: 33%; }
+  .skyline { left: 37%; --scene-x: 33%; }
   .actions .profiles { margin-left: 0; }
   .actions .profiles::before { display: none; }
   .actions { gap: .55rem; }
@@ -405,7 +491,7 @@ footer nav { gap: 1.45rem; }
   .tools { gap: .45rem; margin-right: -.55rem; }
   .bar .resume { order: -1; }
   .intro { padding-block: 2.65rem 3rem; }
-  .skyline { left: 38%; background-position-x: 29%; mask-image: linear-gradient(90deg,transparent,#0002 20%,black 58%); }
+  .skyline { left: 38%; --scene-x: 29%; mask-image: linear-gradient(90deg,transparent,#0002 20%,black 58%); }
   .actions .profiles { display: none; }
   .lead { max-width: 46vw; }
   .features { grid-template-columns: 1fr; }
@@ -443,7 +529,8 @@ footer nav { gap: 1.45rem; }
     aspect-ratio: 1.61;
     margin-top: .3rem;
     mask-image: linear-gradient(0deg,transparent,black 15%,black 78%,transparent);
-    background-position: 50% 46%;
+    --scene-x: 50%;
+    --ratio: (840 / 473);
   }
   .skyline::before { display: none; }
 }

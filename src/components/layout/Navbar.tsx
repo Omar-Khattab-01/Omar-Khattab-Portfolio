@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { ArrowUp, Menu, Moon, Sun } from "lucide-react";
 import { useScrollProgress } from "@/hooks/useScrollProgress";
-import { sections } from "@/lib/scroll";
+import { backToTop, sections } from "@/lib/scroll";
 import { ResumeLink } from "./Links";
 import { Modal } from "./Modal";
 
@@ -50,7 +50,7 @@ export function Navbar({ theme, toggleTheme, children }: Props) {
         </div>
       </div>
       <div ref={progress} aria-hidden="true" className="progress" />
-      {active !== "home" && active !== "contact" && <a className="back-top icon-button" aria-label="Back to top" href="#home"><ArrowUp /></a>}
+      {active !== "home" && active !== "contact" && <a className="back-top icon-button" aria-label="Back to top" href="#home" onClick={backToTop}><ArrowUp /></a>}
       {open && (
         <Modal labelId="menu-title" closeLabel="Close menu" variant="menu"
           heading={<h2 id="menu-title">Menu</h2>} onClose={() => setOpen(false)}>

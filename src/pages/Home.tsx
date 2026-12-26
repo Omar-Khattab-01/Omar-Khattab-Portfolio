@@ -1,5 +1,6 @@
 import { ArrowDown, Mail, MapPin } from "lucide-react";
 import { Profiles } from "@/components/layout/Links";
+import { Train } from "@/components/layout/Train";
 
 export default function Home() {
   return (
@@ -22,7 +23,7 @@ export default function Home() {
           </div>
         </div>
       </div>
-      <div className="skyline" aria-hidden="true" />
+      <Train />
     </section>
   );
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowUp } from "lucide-react";
-import { sections } from "@/lib/scroll";
+import { backToTop, sections } from "@/lib/scroll";
 import { Profiles } from "./Links";
 
 export function Footer({ children }: { children: ReactNode }) {
@@ -17,7 +17,7 @@ export function Footer({ children }: { children: ReactNode }) {
         <div className="fineprint">
           <span>© {new Date().getFullYear()} Omar Khattab</span>
           {children}
-          <a href="#home">Back to top <ArrowUp size={16} /></a>
+          <a href="#home" onClick={backToTop}>Back to top <ArrowUp size={16} /></a>
         </div>
       </div>
     </footer>
