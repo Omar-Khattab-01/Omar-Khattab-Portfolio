@@ -1,30 +1,10 @@
-type ScrollOptions = {
-  behavior?: ScrollBehavior;
-  updateHash?: boolean;
-};
+export const sections = ["Home", "Projects", "Experience", "About", "Skills", "Education", "Contact"].map(
+  name => ({ name, id: name.toLowerCase() }),
+);
 
-export const SECTION_IDS = [
-  "home",
-  "about",
-  "projects",
-  "experience",
-  "skills",
-  "education",
-  "contact",
-] as const;
-
-export const scrollToSection = (
-  sectionId: string,
-  { behavior = "smooth", updateHash = true }: ScrollOptions = {},
-) => {
-  const target = document.getElementById(sectionId);
-  if (!target) {
-    return;
-  }
-
-  target.scrollIntoView({ behavior, block: "start" });
-
-  if (updateHash) {
-    window.history.pushState(null, "", `#${sectionId}`);
-  }
-};
+export function focusSection(id: string) {
+  if (!sections.some(section => section.id === id)) return;
+  const target = document.getElementById(id);
+  target?.focus({ preventScroll: true });
+  target?.scrollIntoView({ block: "start" });
+}

@@ -1,208 +1,68 @@
-import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { createPortal } from "react-dom";
-import { ExternalLink, Github, X, Calendar } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useState } from "react";
+import { ArrowUpRight, Github, Link2 } from "lucide-react";
+import { Modal } from "@/components/layout/Modal";
+import type { Project } from "@/data/projects";
 
-export interface Project {
-  id: string;
-  title: string;
-  date: string;
-  category: "Transit" | "Business Apps" | "AI & Data" | "Web & Mobile" | "Coursework & Tools";
-  summary: string;
-  description: string;
-  bullets: string[];
-  tech: string[];
-  imageSrc: string;
-  detailsImageSrc?: string;
-  githubUrl?: string;
-  relatedRepositories?: { label: string; url: string }[];
-  liveUrl?: string;
-}
-
-interface ProjectModalProps {
-  project: Project | null;
+interface Props {
+  project: Project;
   onClose: () => void;
 }
 
-function ProjectModalImage({ src, title }: { src: string; title: string }) {
-  const [hasError, setHasError] = useState(false);
-
-  return (
-    <div className="aspect-video w-full overflow-hidden rounded-xl mb-6">
-      {hasError ? (
-        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted to-muted/60 text-sm font-medium text-muted-foreground">
-          {title}
-        </div>
-      ) : (
-        <img
-          src={src}
-          alt={`${title} preview`}
-          className="h-full w-full object-cover"
-          onError={() => setHasError(true)}
-        />
-      )}
-    </div>
-  );
-}
-
-export function ProjectModal({ project, onClose }: ProjectModalProps) {
-  const dialogRef = useRef<HTMLDivElement | null>(null);
+export function ProjectModal({ project, onClose }: Props) {
+  const [copy, setCopy] = useState<"ready" | "copied" | "manual">("ready");
 
   useEffect(() => {
-    if (!project) {
-      return;
+    const original = document.title;
+    document.title = project.title + " | Omar Khattab";
+    return () => { document.title = original; };
+  }, [project]);
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      setCopy("copied");
+    } catch {
+      setCopy("manual");
     }
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-
-    dialogRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        onClose();
-      }
-    };
-
-    window.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [project, onClose]);
-
-  if (!project || typeof document === "undefined") {
-    return null;
   }
 
-  const modal = (
-    <AnimatePresence>
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm"
-        onClick={onClose}
-      >
-        <motion.div
-          ref={dialogRef}
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby={`project-${project.id}-title`}
-          tabIndex={-1}
-          initial={{ scale: 0.95, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.95, opacity: 0 }}
-          onClick={(event) => event.stopPropagation()}
-          className="glass rounded-2xl p-8 max-w-2xl w-full max-h-[80vh] overflow-y-auto relative focus:outline-none"
-        >
-            <Button
-              variant="ghost"
-              size="icon"
-              className="absolute top-4 right-4"
-              onClick={onClose}
-              aria-label="Close project details"
-            >
-              <X className="h-5 w-5" />
-            </Button>
-
-            <ProjectModalImage
-              src={project.detailsImageSrc ?? project.imageSrc}
-              title={project.title}
-            />
-
-            <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
-              <Calendar className="h-4 w-4" />
-              {project.date}
-            </div>
-
-            <h2
-              id={`project-${project.id}-title`}
-              className="text-2xl font-display font-bold gradient-text mb-4"
-            >
-              {project.title}
-            </h2>
-
-            <h3 className="text-sm font-semibold text-foreground mb-2">
-              Overview
-            </h3>
-            <p className="text-muted-foreground mb-6">{project.description}</p>
-
-            <div className="mb-6">
-              <h3 className="text-sm font-semibold text-foreground mb-2">
-                Technologies
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {project.tech.map((tech) => (
-                  <Badge key={tech} variant="secondary">
-                    {tech}
-                  </Badge>
-                ))}
-              </div>
-            </div>
-
-            <div className="mb-6">
-              <h3 className="text-sm font-semibold text-foreground mb-2">
-                Key Features
-              </h3>
-              <ul className="space-y-2">
-                {project.bullets.map((highlight, index) => (
-                  <li
-                    key={index}
-                    className="flex items-start gap-2 text-sm text-muted-foreground"
-                  >
-                    <span className="text-primary mt-1">•</span>
-                    {highlight}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {(project.githubUrl || project.liveUrl) && (
-              <div className="flex flex-wrap gap-2">
-                {project.githubUrl && (
-                  <Button asChild className="gap-2">
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <Github className="h-4 w-4" />
-                      View on GitHub
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </Button>
-                )}
-                {project.liveUrl && (
-                  <Button asChild variant="outline" className="gap-2">
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Live Demo
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </Button>
-                )}
-                {project.relatedRepositories?.map((repository) => (
-                  <Button key={repository.url} asChild variant="outline" className="gap-2">
-                    <a href={repository.url} target="_blank" rel="noopener noreferrer">
-                      <Github className="h-4 w-4" />
-                      {repository.label}
-                      <ExternalLink className="h-4 w-4" />
-                    </a>
-                  </Button>
-                ))}
-              </div>
-            )}
-        </motion.div>
-      </motion.div>
-    </AnimatePresence>
+  return (
+    <Modal
+      labelId="study-title"
+      closeLabel="Close project details"
+      heading={<div className="study-meta">{project.category} <span> / </span> {project.date}</div>}
+      variant="study"
+      onClose={onClose}
+    >
+      <h2 id="study-title">{project.title}</h2>
+      {project.category === "Transit" &&
+        <p className="independent">I built this independently. OC Transpo doesn’t endorse it.</p>}
+      <ul className="tags" aria-label="Technologies">
+        {project.tech.map(tech => <li key={tech}>{tech}</li>)}
+      </ul>
+      <div className="study-links">
+        {project.githubUrl && <a className="button primary" href={project.githubUrl} target="_blank" rel="noopener noreferrer">
+          <Github size={17} /> GitHub <ArrowUpRight size={15} />
+        </a>}
+        {project.liveUrl && <a className="button secondary" href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+          Open app <ArrowUpRight size={16} />
+        </a>}
+        {project.relatedRepositories?.map(repo => (
+          <a key={repo.url} className="button secondary" href={repo.url} target="_blank" rel="noopener noreferrer">
+            {repo.label} <ArrowUpRight size={16} />
+          </a>
+        ))}
+        <button type="button" className="button secondary" onClick={copyLink}>
+          <Link2 size={17} /> <span aria-live="polite">{copy === "copied" ? "Link copied" : "Copy link"}</span>
+        </button>
+        {copy === "manual" && <label>Copy this link<input readOnly value={location.href} onFocus={e => e.target.select()} /></label>}
+      </div>
+      {project.challenge && <><h3>The problem</h3><p>{project.challenge}</p></>}
+      {project.contribution && <><h3>My contribution</h3><p>{project.contribution}</p></>}
+      <h3>{project.challenge ? "How it works" : "Overview"}</h3>
+      <p>{project.description}</p>
+      <h3>Project details</h3>
+      <ul className="details">{project.bullets.map(line => <li key={line}>{line}</li>)}</ul>
+    </Modal>
   );
-
-  return createPortal(modal, document.body);
 }

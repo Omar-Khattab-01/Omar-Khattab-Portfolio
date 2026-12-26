@@ -1,9 +1,6 @@
 import { useEffect } from "react";
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Layout } from "@/components/layout/Layout";
+import { focusSection } from "@/lib/scroll";
 import Home from "./pages/Home";
 import About from "./pages/About";
 import Projects from "./pages/Projects";
@@ -11,39 +8,29 @@ import Experience from "./pages/Experience";
 import Skills from "./pages/Skills";
 import Education from "./pages/Education";
 import Contact from "./pages/Contact";
-import { scrollToSection } from "@/lib/scroll";
 
-const queryClient = new QueryClient();
-
-const App = () => {
+export default function App() {
   useEffect(() => {
-    const hash = window.location.hash.replace("#", "");
-    if (!hash) {
-      return;
-    }
-
-    requestAnimationFrame(() => {
-      scrollToSection(hash, { behavior: "auto", updateHash: false });
-    });
+    const followHash = (event?: HashChangeEvent) => {
+      // History restores the opener's exact scroll position when a project closes.
+      if (event && new URL(event.oldURL).hash.startsWith("#projects/")) return;
+      focusSection(location.hash.slice(1));
+    };
+    // Direct requests can arrive before the browser has a target to scroll to.
+    followHash();
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
   }, []);
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <Layout>
-          <Home />
-          <About />
-          <Projects />
-          <Experience />
-          <Skills />
-          <Education />
-          <Contact />
-        </Layout>
-      </TooltipProvider>
-    </QueryClientProvider>
+    <Layout>
+      <Home />
+      <Projects />
+      <Experience />
+      <About />
+      <Skills />
+      <Education />
+      <Contact />
+    </Layout>
   );
-};
-
-export default App;
+}

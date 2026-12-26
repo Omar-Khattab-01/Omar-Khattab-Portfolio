@@ -1,30 +1,34 @@
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 
-type Theme = "dark" | "light";
+type Preference = "light" | "dark" | "system";
+
+function readTheme(): Preference {
+  try {
+    const stored = localStorage.getItem("theme");
+    if (stored === "light" || stored === "system") return stored;
+  } catch { /* Storage can be disabled. Keep the choice in memory. */ }
+  return "dark";
+}
 
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("theme") as Theme | null;
-      if (stored) return stored;
-      
-      // First visit: check system preference, but default to dark
-      const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      return prefersDark ? "dark" : "dark"; // Default to dark regardless
-    }
-    return "dark";
-  });
+  const [preference, setPreference] = useState(readTheme);
+  const [systemLight, setSystemLight] = useState(() => matchMedia("(prefers-color-scheme: light)").matches);
+  const theme = preference === "system" ? (systemLight ? "light" : "dark") : preference;
 
-  useEffect(() => {
-    const root = window.document.documentElement;
-    root.classList.remove("light", "dark");
-    root.classList.add(theme);
-    localStorage.setItem("theme", theme);
-  }, [theme]);
+  useLayoutEffect(() => {
+    const media = matchMedia("(prefers-color-scheme: light)");
+    const update = () => setSystemLight(media.matches);
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
 
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === "dark" ? "light" : "dark"));
-  };
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    root.classList.toggle("light", theme === "light");
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? "#090e1b" : "#f8faff");
+    try { localStorage.setItem("theme", preference); } catch { /* Optional persistence. */ }
+  }, [theme, preference]);
 
-  return { theme, setTheme, toggleTheme };
+  return { preference, setPreference, theme };
 }

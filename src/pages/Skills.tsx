@@ -1,212 +1,54 @@
-import { motion } from "framer-motion";
-import {
-  Code,
-  Database,
-  Terminal,
-  Wrench,
-  Brain,
-  Smartphone,
-} from "lucide-react";
-import { PageWrapper } from "@/components/layout/PageWrapper";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Braces, Database, Terminal, Brain, Smartphone, Wrench } from "lucide-react";
 
-interface SkillCategory {
-  id: string;
-  title: string;
-  descriptor: string;
-  icon: typeof Code;
-  skills: string[];
-}
-
-const skillCategories: SkillCategory[] = [
+const skills = [
   {
-    id: "languages",
-    title: "Languages",
-    descriptor:
-      "Programming and scripting languages I use across production and academic projects",
-    icon: Code,
-    skills: [
-      "Python",
-      "Java",
-      "C++",
-      "SQL",
-      "JavaScript",
-      "Bash",
-      "HTML",
-      "CSS",
-    ],
+    icon: Braces, title: "Languages & interfaces",
+    context: "I build interfaces for reading schedules and checking data.",
+    tools: "TypeScript, React, JavaScript, HTML, CSS, Python, Java, C++, SQL, Bash",
   },
   {
-    id: "backend",
-    title: "Backend & APIs",
-    descriptor: "Server-side development, databases, and service integration",
-    icon: Database,
-    skills: [
-      "Spring Boot",
-      "REST APIs",
-      "Firebase",
-      "MySQL",
-      "PostgreSQL",
-      "JDBC",
-      "JSON",
-    ],
+    icon: Database, title: "Backend & APIs",
+    context: "I use Spring Boot for web services and Firebase for sign-in.",
+    tools: "Node.js, REST APIs, Next.js, PostgreSQL, MySQL, Prisma, JDBC, JSON, SQLite",
   },
   {
-    id: "automation",
-    title: "Automation & Testing",
-    descriptor: "Testing, scripting, and workflow automation",
-    icon: Terminal,
-    skills: [
-      "PyTest",
-      "Selenium",
-      "Requests",
-      "CI Scripting",
-      "GitHub Actions",
-    ],
+    icon: Terminal, title: "Automation & testing",
+    context: "I write scripts and run checks with GitHub Actions.",
+    tools: "pytest, Selenium, Requests, CI scripting, PowerShell, Vitest",
   },
   {
-    id: "data-ml",
-    title: "Data & ML",
-    descriptor: "Data processing, modeling, and analytics tooling",
-    icon: Brain,
-    skills: [
-      "TensorFlow",
-      "Keras",
-      "scikit-learn",
-      "NumPy",
-      "pandas",
-      "Matplotlib",
-    ],
+    icon: Brain, title: "Data & machine learning",
+    context: "I check GTFS feeds and work on document search and classification.",
+    tools: "TensorFlow, Keras, scikit-learn, NumPy, pandas, Matplotlib, Elasticsearch",
   },
   {
-    id: "mobile",
-    title: "Mobile",
-    descriptor: "Android development and mobile architecture",
-    icon: Smartphone,
-    skills: [
-      "Android",
-      "Kotlin",
-      "ViewBinding",
-      "AndroidX Navigation",
-      "Firebase Analytics",
-    ],
+    icon: Smartphone, title: "Mobile",
+    context: "I’ve worked on car bookings in Android with real-time updates.",
+    tools: "Kotlin, Java, ViewBinding, AndroidX Navigation, Firebase Analytics",
   },
   {
-    id: "tools",
-    title: "Tools",
-    descriptor: "Dev tooling, build systems, and collaboration platforms",
-    icon: Wrench,
-    skills: [
-      "Git",
-      "GitHub",
-      "Gradle",
-      "Maven",
-      "Docker",
-      "Jupyter Notebook",
-      "Postman",
-    ],
+    icon: Wrench, title: "Developer tools",
+    context: "I use Git to share code and Jupyter to repeat experiments.",
+    tools: "Git, GitHub, Gradle, Maven, Docker, Jupyter Notebook, Postman",
   },
 ];
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
-const tooltips: Record<string, string> = {
-  "Spring Boot": "Java framework for building RESTful services and MVC apps.",
-  Firebase: "Backend services for auth, data, and analytics.",
-  "GitHub Actions": "CI/CD automation for builds, tests, and deployments.",
-};
-
-function SkillPill({ label }: { label: string }) {
-  const tooltip = tooltips[label];
-
-  const pill = (
-    <motion.span
-      whileHover={{ scale: 1.04 }}
-      className="inline-flex items-center justify-center rounded-full border border-primary/20 bg-muted/40 px-3 py-1 text-xs font-medium text-foreground/90 transition-colors hover:border-primary/40 hover:text-foreground"
-    >
-      {label}
-    </motion.span>
-  );
-
-  if (!tooltip) {
-    return pill;
-  }
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{pill}</TooltipTrigger>
-      <TooltipContent>{tooltip}</TooltipContent>
-    </Tooltip>
-  );
-}
-
 export default function Skills() {
   return (
-    <PageWrapper>
-      <section id="skills" className="py-20 scroll-mt-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            title="Skills"
-            subtitle="Technical expertise across languages, frameworks, and tools"
-          />
-          <p className="text-center text-sm text-muted-foreground mb-10 max-w-3xl mx-auto">
-            Technologies I've used across production projects, academic work, and personal builds.
-          </p>
-
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto"
-          >
-            {skillCategories.map((category) => (
-              <motion.div
-                key={category.id}
-                variants={itemVariants}
-                whileHover={{ y: -5 }}
-                className="glass glass-hover rounded-2xl p-6 group"
-              >
-                {/* Header */}
-                <div className="flex items-start gap-3 mb-4">
-                  <div className="p-3 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                    <category.icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-semibold text-foreground">
-                      {category.title}
-                    </h3>
-                    <p className="text-sm text-muted-foreground">
-                      {category.descriptor}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Skills */}
-                <div className="flex flex-wrap gap-2">
-                  {category.skills.map((skill) => (
-                    <SkillPill key={skill} label={skill} />
-                  ))}
-                </div>
-              </motion.div>
-            ))}
-          </motion.div>
+    <section id="skills" className="block-section" tabIndex={-1} aria-labelledby="skills-title">
+      <div className="wrap">
+        <h2 id="skills-title">Skills</h2>
+        <div className="skill-grid">
+          {skills.map(({ title, icon: Icon, context, tools }) => (
+            <div key={title}>
+              <Icon aria-hidden="true" size={23} />
+              <h3>{title}</h3>
+              <p>{context}</p>
+              <p>{tools}</p>
+            </div>
+          ))}
         </div>
-      </section>
-    </PageWrapper>
+      </div>
+    </section>
   );
 }

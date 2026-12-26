@@ -1,173 +1,165 @@
-import { useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
-import { Calendar, Github } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { PageWrapper } from "@/components/layout/PageWrapper";
-import { SectionHeading } from "@/components/ui/SectionHeading";
-import { ProjectModal, type Project } from "@/components/projects/ProjectModal";
-import { projects, projectCategories } from "@/data/projects";
-
-
-function ProjectThumbnail({
-  src,
-  title,
-  fit = "cover",
-}: {
-  src: string;
-  title: string;
-  fit?: "cover" | "contain";
-}) {
-  const [hasError, setHasError] = useState(false);
-
-  return (
-    <div className="aspect-video w-full overflow-hidden rounded-xl mb-4">
-      {hasError ? (
-        <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted to-muted/60 text-sm font-medium text-muted-foreground">
-          {title}
-        </div>
-      ) : (
-        <img
-          src={src}
-          alt={`${title} thumbnail`}
-          className={`h-full w-full ${fit === "contain" ? "object-contain bg-muted/30 p-1" : "object-cover"}`}
-          onError={() => setHasError(true)}
-          loading="lazy"
-        />
-      )}
-    </div>
-  );
-}
-
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { ArrowUpRight, ChevronDown, Github, Search, SlidersHorizontal, X } from "lucide-react";
+import { ProjectModal } from "@/components/projects/ProjectModal";
+import { ProjectArt } from "@/components/projects/ProjectArt";
+import { projectCategories, projects, type Category, type Project } from "@/data/projects";
+import { featured, projectAtHash, projectHash, searchProjects } from "@/lib/catalogue";
+import { focusSection } from "@/lib/scroll";
 
 export default function Projects() {
-  const [category, setCategory] = useState<(typeof projectCategories)[number]>("All");
-  const visibleProjects = category === "All" ? projects : projects.filter((project) => project.category === category);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
-  const lastFocusedButtonRef = useRef<HTMLButtonElement | null>(null);
-  const wasModalOpenRef = useRef(false);
+  const [category, setCategory] = useState<Category>("All");
+  const [query, setQuery] = useState("");
+  const [expanded, setExpanded] = useState(false);
+  const [selected, setSelected] = useState(() => projectAtHash(location.hash));
+  const input = useRef<HTMLInputElement>(null);
+  const direct = useRef(Boolean(selected));
+
+  const filtering = category !== "All" || Boolean(query.trim());
+  const results = searchProjects(query, category);
+  const showAll = expanded || filtering;
+  const current = showAll ? category : "Featured";
+  const cards = filtering ? [] : featured;
+  const rows = showAll ? results.slice(cards.length) : [];
+  const count = cards.length + rows.length;
 
   useEffect(() => {
-    if (wasModalOpenRef.current && !selectedProject) {
-      lastFocusedButtonRef.current?.focus();
+    const sync = () => {
+      const project = projectAtHash(location.hash);
+      setSelected(project);
+      if (!project && location.hash.startsWith("#projects/")) {
+        history.replaceState(null, "", "#projects");
+        focusSection("projects");
+      }
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  function open(event: MouseEvent<HTMLAnchorElement>, project: Project) {
+    // Leave modified clicks to the browser so every card also works in a new tab.
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    direct.current = false;
+    // Pointer activation on WebKit may leave focus elsewhere. Give the native
+    // dialog one reliable return target instead of moving focus after it closes.
+    event.currentTarget.focus({ preventScroll: true });
+    history.pushState({ fromCatalogue: true }, "", projectHash(project));
+    setSelected(project);
+  }
+
+  function close() {
+    if (!direct.current && history.state?.fromCatalogue) {
+      history.back();
+    } else {
+      history.replaceState(null, "", "#projects");
+      setSelected(undefined);
+      requestAnimationFrame(() => focusSection("projects"));
     }
-    wasModalOpenRef.current = Boolean(selectedProject);
-  }, [selectedProject]);
+  }
+
+  function reset() {
+    setCategory("All");
+    setQuery("");
+    input.current?.focus();
+  }
+
+  const options = ["Featured", ...projectCategories] as const;
+  function choose(name: typeof options[number]) {
+    if (name === "Featured") setQuery("");
+    setExpanded(name !== "Featured");
+    setCategory(name === "Featured" ? "All" : name);
+  }
+
+  const categoryLabel = (name: typeof options[number]) => {
+    if (name === "Featured") return name;
+    const total = name === "All" ? projects.length : projects.filter(p => p.category === name).length;
+    return name + " (" + total + ")";
+  };
 
   return (
-    <PageWrapper>
-      <section id="projects" className="py-20 scroll-mt-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            title="Projects"
-            subtitle="Projects in transit technology, business applications, AI, and software development"
-          />
-
-          <div className="mb-8 flex flex-wrap justify-center gap-2" role="group" aria-label="Filter projects by category">
-            {projectCategories.map((item) => (
-              <Button
-                key={item}
-                variant={category === item ? "default" : "outline"}
-                size="sm"
-                aria-pressed={category === item}
-                onClick={() => setCategory(item)}
-              >
-                {item} ({item === "All" ? projects.length : projects.filter((project) => project.category === item).length})
-              </Button>
-            ))}
-          </div>
-          <p className="mb-6 text-center text-sm text-muted-foreground" role="status">
-            Showing {visibleProjects.length} of {projects.length} projects
-          </p>
-
-          {/* Project Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:[&>*:last-child:nth-child(3n+1)]:lg:col-start-2">
-            {visibleProjects.map((project, index) => (
-              <motion.div
-                key={project.id}
-                layout
-                initial={false}
-                transition={{ delay: index * 0.05, duration: 0.25 }}
-                whileHover={{ y: -8 }}
-                className="group"
-              >
-                <div className="glass glass-hover rounded-2xl p-6 h-full flex flex-col relative overflow-hidden">
-                  {/* Glow Effect */}
-                  <div className="absolute inset-0 pointer-events-none bg-gradient-to-br from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                  
-                  <div className="relative z-10 flex h-full flex-col">
-                    <ProjectThumbnail
-                      src={project.imageSrc}
-                      title={project.title}
-                      fit={project.id === "oc-bus-tracker-chat" ? "contain" : "cover"}
-                    />
-                    {/* Title */}
-                    <h3 className="text-xl font-semibold text-foreground mb-2 group-hover:text-primary transition-colors">
-                      {project.title}
-                    </h3>
-
-                    {/* Date Badge */}
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground mb-3">
-                      <Calendar className="h-4 w-4" />
-                      {project.date}
-                    </div>
-
-                    {/* Summary */}
-                    <p className="text-muted-foreground text-sm mb-4 flex-1">
-                      {project.summary}
-                    </p>
-
-                    {/* Tech Stack */}
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {project.tech.slice(0, 4).map((tech) => (
-                        <Badge
-                          key={tech}
-                          variant="secondary"
-                          className="text-xs"
-                        >
-                          {tech}
-                        </Badge>
-                      ))}
-                      {project.tech.length > 4 && (
-                        <Badge variant="outline" className="text-xs">
-                          +{project.tech.length - 4}
-                        </Badge>
-                      )}
-                    </div>
-
-                    {/* Actions */}
-                    <div className="mt-auto flex">
-                      <Button
-                        size="sm"
-                        aria-label={`View details for ${project.title}`}
-                        onClick={(event) => {
-                          lastFocusedButtonRef.current = event.currentTarget;
-                          setSelectedProject(project);
-                        }}
-                        className="w-full"
-                      >
-                        Details
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-            ))}
-          </div>
-          <div className="mt-10 text-center">
-            <Button asChild variant="outline" className="gap-2">
-              <a href="https://github.com/Omar-Khattab-01?tab=repositories" target="_blank" rel="noopener noreferrer">
-                <Github className="h-4 w-4" /> Browse all public repositories
-              </a>
-            </Button>
-          </div>
+    <section id="projects" className="block-section" tabIndex={-1} aria-labelledby="project-title">
+      <div className="wrap">
+        <div className="project-header">
+          <h2 id="project-title">Projects <span>{projects.length}</span></h2>
+          <label className="search">
+            <Search size={18} />
+            <input ref={input} type="search" placeholder="Search projects or tech" aria-label="Search projects or technology"
+              value={query} onChange={event => setQuery(event.target.value)} />
+          </label>
+          <label className="mobile-filter">
+            <SlidersHorizontal size={17} /><span>{current}</span><ChevronDown size={16} />
+            <select aria-label="Filter by category" value={current} onChange={event => choose(event.target.value as typeof options[number])}>
+              {options.map(name => <option value={name} key={name}>{categoryLabel(name)}</option>)}
+            </select>
+          </label>
         </div>
-      </section>
-
-      <ProjectModal
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-      />
-    </PageWrapper>
+        <div role="group" className="filters" aria-label="Filter projects by category">
+          {options.map(name => (
+            <button type="button" key={name} aria-pressed={name === current} onClick={() => choose(name)}>
+              {categoryLabel(name)}
+            </button>
+          ))}
+        </div>
+        <div className={filtering ? "result-line" : "visually-hidden"}>
+          <span role="status">{count} of {projects.length} projects</span>
+          {filtering && <button onClick={reset}><X size={16} /> Clear filters</button>}
+        </div>
+        {!count && <p className="empty">No matches. Try another technology or clear the filters.</p>}
+        {cards.length > 0 &&
+          <div className="features">
+            {cards.map(p => (
+              <article key={p.id}>
+                <a href={projectHash(p)} aria-haspopup="dialog" onClick={event => open(event, p)}>
+                  <ProjectArt id={p.id} />
+                  <div className="card-copy">
+                    <div className="kind">{p.category} <span>·</span> {p.date}</div>
+                    <h3>{p.title}<ArrowUpRight size={21} /></h3>
+                    <p>{p.summary}</p>
+                    <ul className="tags">{p.tech.slice(0, 3).map(t => <li key={t}>{t}</li>)}</ul>
+                  </div>
+                </a>
+              </article>
+            ))}
+          </div>
+        }
+        <div id="project-index" className="project-index">
+          {rows.map(p => (
+            <article key={p.id}>
+              <a href={projectHash(p)} aria-haspopup="dialog" onClick={event => open(event, p)}>
+                <div className="kind">{p.category} <span>·</span> {p.date}</div>
+                <div>
+                  <h3>{p.title}</h3>
+                  <p>{p.summary}</p>
+                </div>
+                <div className="stack">{p.tech.slice(0, 3).join(" · ")}</div>
+                <ArrowUpRight size={21} />
+              </a>
+            </article>
+          ))}
+        </div>
+        <div className="browse">
+          {!filtering && <button className="button secondary" aria-expanded={expanded} aria-controls="project-index"
+            onClick={() => {
+              setExpanded(!expanded);
+              requestAnimationFrame(() => {
+                if (expanded) focusSection("projects");
+                else {
+                  const first = document.querySelector<HTMLAnchorElement>("#project-index a");
+                  first?.focus({ preventScroll: true });
+                  first?.scrollIntoView({ block: "start" });
+                }
+              });
+            }}>
+            {expanded ? "Show featured only" : "View all " + projects.length + " projects"} <ChevronDown size={17} />
+          </button>}
+          <a href="https://github.com/Omar-Khattab-01?tab=repositories" target="_blank" rel="noopener noreferrer">
+            <Github size={17} /> My repositories <ArrowUpRight size={15} />
+          </a>
+        </div>
+        <p className="disclaimer">I build these transit tools independently. OC Transpo doesn’t publish or endorse them.</p>
+      </div>
+      {selected && <ProjectModal project={selected} onClose={close} />}
+    </section>
   );
 }

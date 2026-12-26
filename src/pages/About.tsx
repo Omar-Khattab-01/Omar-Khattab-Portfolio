@@ -1,140 +1,30 @@
-import { motion } from "framer-motion";
 import { useState } from "react";
-import { Target, Zap, Code, BarChart } from "lucide-react";
-import { PageWrapper } from "@/components/layout/PageWrapper";
-import { SectionHeading } from "@/components/ui/SectionHeading";
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.1,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
-};
-
-const values = [
-  {
-    icon: Target,
-    title: "Reliability",
-    description: "Building systems that work consistently and predictably.",
-  },
-  {
-    icon: Zap,
-    title: "Reproducibility",
-    description: "Creating workflows that can be replicated and validated.",
-  },
-  {
-    icon: Code,
-    title: "Clean Engineering",
-    description: "Writing maintainable, well-documented code.",
-  },
-  {
-    icon: BarChart,
-    title: "Measurable Results",
-    description: "Focusing on outcomes that can be quantified and improved.",
-  },
+const principles = [
+  ["Reliability", "I check for missing data and make it clear what went wrong."],
+  ["Repeatable checks", "I keep the original files so I can run the same check again."],
+  ["Readable code", "I write code and setup notes with the next person in mind."],
+  ["Testing", "I use tests and benchmarks to see what changed."],
 ];
 
 export default function About() {
-  const [imageError, setImageError] = useState(false);
-
+  const [error, setError] = useState(false);
   return (
-    <PageWrapper>
-      <section id="about" className="py-20 scroll-mt-20">
-        <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-          <SectionHeading
-            title="About Me"
-            subtitle="Transit Systems Integrator with a background in transit operations, software, data systems, and automation."
-          />
-          <motion.div
-            variants={containerVariants}
-            initial="hidden"
-            whileInView="visible"
-            viewport={{ once: true, amount: 0.3 }}
-            className="max-w-6xl mx-auto"
-          >
-            <div className="grid grid-cols-1 lg:grid-cols-[1.1fr_0.9fr_1fr] gap-10 lg:gap-12 items-center">
-              {/* Middle: Photo */}
-              <motion.div
-                variants={itemVariants}
-                className="order-1 lg:order-2 flex flex-col items-center"
-              >
-                <div className="about-photo-frame">
-                  <div className="about-photo-inner">
-                    <img
-                      src="/omarkhattab.png"
-                      alt="Omar Khattab portrait"
-                      className={`about-photo-img${imageError ? " is-hidden" : ""}`}
-                      onError={() => setImageError(true)}
-                    />
-                    <div
-                      className={`about-photo-fallback${imageError ? " is-visible" : ""}`}
-                      aria-hidden={!imageError}
-                    >
-                      <span>OK</span>
-                    </div>
-                  </div>
-                </div>
-              </motion.div>
-
-              {/* Left: About Text */}
-              <motion.div
-                variants={itemVariants}
-                className="glass rounded-2xl p-8 order-2 lg:order-1 self-center"
-              >
-                <div className="prose prose-lg dark:prose-invert max-w-none">
-                  <p className="text-lg text-muted-foreground leading-relaxed mb-5">
-                    I’m Omar Khattab, a Transit Systems Integrator at OC Transpo, with a Computer Science background from the University of Ottawa. My experience spans transit operations, customer information systems, and practical software development.
-                  </p>
-                  <p className="text-lg text-muted-foreground leading-relaxed mb-5">
-                    My projects include transit operator tools, GTFS feed inspection and validation, project tracking, and business applications. I also build Python automation, data pipelines, and machine learning experiments.
-                  </p>
-                  <p className="text-lg text-muted-foreground leading-relaxed mb-5">
-                    I focus on clear workflows, traceable data, and maintainable systems that make everyday work easier.
-                  </p>
-
-                </div>
-              </motion.div>
-
-              {/* Right: Values */}
-              <motion.div
-                variants={containerVariants}
-                className="order-3 lg:order-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6 self-center"
-              >
-                {values.map((value) => (
-                  <motion.div
-                    key={value.title}
-                    variants={itemVariants}
-                    whileHover={{ scale: 1.02, y: -5 }}
-                    className="glass glass-hover rounded-xl p-6 group"
-                  >
-                    <div className="flex items-start gap-4">
-                      <div className="p-3 rounded-lg bg-primary/10 group-hover:bg-primary/20 transition-colors">
-                        <value.icon className="h-6 w-6 text-primary" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-foreground mb-2">
-                          {value.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground">
-                          {value.description}
-                        </p>
-                      </div>
-                    </div>
-                  </motion.div>
-                ))}
-              </motion.div>
-            </div>
-          </motion.div>
+    <section id="about" className="block-section" tabIndex={-1} aria-labelledby="about-title">
+      <div className="wrap split">
+        <div className="portrait">
+          {error ? <span>OK</span> : <img alt="Omar Khattab" width="640" height="767"
+            loading="lazy" src="/portrait.webp" onError={() => setError(true)} />}
         </div>
-      </section>
-    </PageWrapper>
+        <div>
+          <h2 id="about-title">About me</h2>
+          <p>On a bus or rail shift, I could have a full schedule in front of me and just need the time of my next trip. I think about that when I build software. If a tool flags a missing stop, I want to go straight to the row that explains it.</p>
+          <p>I studied computer science at the University of Ottawa. Outside of transit, I’ve built apps for restaurants and clinics, automated data processing with Python and explored how machine learning can help find relevant documents.</p>
+          <dl className="principles">
+            {principles.map(([title, detail]) => <div key={title}><dt>{title}</dt><dd>{detail}</dd></div>)}
+          </dl>
+        </div>
+      </div>
+    </section>
   );
 }
